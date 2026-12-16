@@ -38,6 +38,8 @@ try {
 
 ## Protocol and integration
 
+- [CVCap 2.0 experimental track format](docs/CVCAP_2_EXPERIMENT.md) covers opt-in v2 writing and reading both generations.
+
 - [Node entry](index.js) reads, writes and validates packages. [Browser entry](browser.js) reads buffers, files and HTTP sources. See the [worker tests](tests/worker.test.mjs) for browser and WASM examples.
 - The [historical protocol guide](docs/CVCAP_PROTOCOL.md) describes the original layout. For current behavior consult the [schemas](schemas), [validators](src/schema.js), [wire constants](src/constants.js), [media references](src/media-ref.js) and [fixtures](fixtures).
 - Contribute format and codec changes here. Include round-trip tests for both implementations and retain compatibility with existing recipes. Keep application policy in the consuming project.

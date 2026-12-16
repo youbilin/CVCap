@@ -17,6 +17,10 @@ mod wasm;
 #[cfg(not(target_arch = "wasm32"))]
 pub use format::*;
 #[cfg(not(target_arch = "wasm32"))]
+mod tracks;
+#[cfg(not(target_arch = "wasm32"))]
+pub use tracks::*;
+#[cfg(not(target_arch = "wasm32"))]
 pub use reader::{CvcapReader, FrameUpdate};
 #[cfg(not(target_arch = "wasm32"))]
 pub use writer::{CvcapWriter, CvcapWriterConfig};

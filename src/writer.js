@@ -5,7 +5,7 @@ import {
   CODEC_WEBP,
   CODEC_ZPNG,
   CODEC_LZ4,
-  CVCAP_SCHEMA,
+  CVCAP_SCHEMA, CVCAP_SCHEMA_V2,
   DEFAULT_KEYFRAME_INTERVAL_MS,
   DEFAULT_TILE_SIZE,
   DELTA_TILE_RATIO_LIMIT,
@@ -19,7 +19,8 @@ import { encodeZpng } from './codecs/zpng.js';
 import { encodeLz4 } from './codecs/lz4.js';
 import { startFfv1Encoder } from './ffv1.js';
 import { clusterEventsToZooms } from './cursor.js';
-import { defaultEditRecipe, normalizeEditRecipe } from './schema.js';
+import { defaultEditRecipe, normalizeEditRecipe, validateManifest } from './schema.js';
+import { primaryTracks } from './tracks.js';
 import {
   codecIdFromEncoding,
   computeDirtyTiles,
@@ -47,6 +48,10 @@ export class CvcapWriter {
   constructor(packageDir, options = {}) {
     this.packageDir = resolve(packageDir);
     this.id = options.id || `cap_${Date.now()}`;
+    this.formatVersion = options.formatVersion ?? 1;
+    if (![1, 2].includes(this.formatVersion)) throw new Error('Unsupported CVCap format');
+    this.sourceSize = options.sourceSize;
+    this.extraAudio = [];
     this.shotId = options.shotId ?? null;
     this.createdAt = options.createdAt ?? Date.now();
     this.source = {
@@ -222,6 +227,17 @@ export class CvcapWriter {
     this.eventRecords.push(rec);
   }
 
+  attachAudioTrack(id, role, wavPath) {
+    if (this.formatVersion !== 2 || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)
+        || !['microphone','application','system','narration'].includes(role)
+        || ['screen','mic','system','camera'].includes(id) || this.extraAudio.some(t => t.id.toLowerCase() === id.toLowerCase())) {
+      throw new Error('Invalid additional audio track');
+    }
+    const path = 'audio/track-' + id + '.wav';
+    copyFileSync(wavPath, join(this.packageDir, path));
+    this.extraAudio.push({ id, kind: 'audio', role, path, status: 'recorded' });
+  }
+
   attachAudio({ micAudioPath = null, systemAudioPath = null } = {}) {
     if (micAudioPath && existsSync(micAudioPath)) {
       const dst = join(this.packageDir, 'audio', 'mic.wav');
@@ -310,8 +326,17 @@ export class CvcapWriter {
       },
     };
 
-    atomicWriteFile(join(this.packageDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
+    if (this.formatVersion === 2) {
+      manifest.schema = CVCAP_SCHEMA_V2;
+      manifest.timeBase = '1/1000';
+      if (this.sourceSize) manifest.sourceSize = this.sourceSize;
+      manifest.mediaTracks = primaryTracks(manifest).concat(
+        this.extraAudio.map(t => ({ ...t, durationMs: totalDurationMs })));
+      const check = validateManifest(manifest);
+      if (!check.ok) throw new Error(check.errors.join('; '));
+    }
     atomicWriteFile(join(this.packageDir, 'edit.json'), JSON.stringify(this.editRecipe, null, 2));
+    atomicWriteFile(join(this.packageDir, 'manifest.json'), JSON.stringify(manifest, null, 2));
 
     return { manifest, edit: this.editRecipe, packageDir: this.packageDir };
   }

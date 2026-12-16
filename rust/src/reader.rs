@@ -136,6 +136,7 @@ impl CvcapReader {
             .map_err(|e| format!("Read manifest.json failed: {e}"))?;
         let manifest: CvcapManifest =
             serde_json::from_str(&manifest_raw).map_err(|e| format!("Invalid manifest.json: {e}"))?;
+        manifest.validate_tracks()?;
 
         let is_ffv1 = manifest.video.encoding == "mkv-ffv1";
         let mkv_path = if is_ffv1 {

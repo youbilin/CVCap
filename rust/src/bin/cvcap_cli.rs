@@ -66,6 +66,9 @@ fn main() {
                 },
             )
             .expect("create writer");
+            if args.iter().any(|a| a == "--v2") {
+                writer.use_v2(cvcap::SourceSize { width: w, height: h }, vec![]);
+            }
 
             for f in 0..6u32 {
                 let mut rgba = vec![0u8; (w * h * 4) as usize];

@@ -3,8 +3,34 @@
   "title": "ClickVideo CVCAP Manifest",
   "type": "object",
   "required": ["schema", "id", "createdAt", "source", "video", "tracks"],
+  "if": { "properties": { "schema": { "const": "clickvideo.cvcap/2" } } },
+  "then": { "required": ["timeBase", "mediaTracks"] },
   "properties": {
-    "schema": { "const": "clickvideo.cvcap/1" },
+    "schema": { "enum": ["clickvideo.cvcap/1", "clickvideo.cvcap/2"] },
+    "timeBase": { "const": "1/1000" },
+    "sourceSize": {
+      "type": "object", "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1, "maximum": 16384 },
+        "height": { "type": "integer", "minimum": 1, "maximum": 16384 }
+      }
+    },
+    "mediaTracks": {
+      "type": "array", "minItems": 4,
+      "items": {
+        "type": "object", "required": ["id", "kind", "role", "path", "durationMs", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-zA-Z0-9_-]{1,64}$" },
+          "kind": { "enum": ["audio", "video"] },
+          "role": { "enum": ["screen", "camera", "microphone", "system", "application", "narration"] },
+          "path": { "type": ["string", "null"] },
+          "durationMs": { "type": "integer", "minimum": 0 },
+          "status": { "enum": ["unknown", "disabled", "failed", "no-data", "recorded", "silent", "interrupted"] },
+          "issue": { "type": "string", "minLength": 1 },
+          "atMs": { "type": "integer", "minimum": 0 }
+        }
+      }
+    },
     "id": { "type": "string", "minLength": 1 },
     "shotId": { "type": ["string", "null"] },
     "createdAt": { "type": "number", "minimum": 0 },

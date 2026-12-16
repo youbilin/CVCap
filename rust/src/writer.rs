@@ -57,6 +57,7 @@ pub struct CvcapWriter {
     package_dir: PathBuf,
     config: CvcapWriterConfig,
     capture_source: Option<(String, String)>,
+    recording: Option<(crate::SourceSize, Vec<crate::TrackReport>)>,
     cvf_writer: BufWriter<File>,
     idx_writer: BufWriter<File>,
     cvf_offset: u64,
@@ -131,6 +132,7 @@ impl CvcapWriter {
             package_dir: package_dir.to_path_buf(),
             config,
             capture_source: None,
+            recording: None,
             cvf_writer,
             idx_writer,
             cvf_offset: header.len() as u64,
@@ -167,6 +169,10 @@ impl CvcapWriter {
     }
 
     /// Optional V3 attribution for recordings with a single capture backend.
+    pub fn use_v2(&mut self, source: crate::SourceSize, reports: Vec<crate::TrackReport>) {
+        self.recording = Some((source, reports));
+    }
+
     pub fn set_capture_source(&mut self, compositor: &str, dirty_source: &str) {
         self.capture_source = Some((compositor.to_owned(), dirty_source.to_owned()));
     }
@@ -436,7 +442,10 @@ impl CvcapWriter {
         });
 
         apply_recording_edits(&mut self.edit_recipe, &self.events, total_duration, auto_zoom);
-        let manifest = self.manifest(total_duration, mkv);
+        let mut manifest = self.manifest(total_duration, mkv);
+        if let Some((source, reports)) = self.recording {
+            manifest.enable_v2(Some(source), reports)?;
+        }
         // Only a published manifest makes a package visible to other applications.
         atomic_write_json(&self.package_dir.join("edit.json"), &self.edit_recipe)?;
         atomic_write_json(&self.package_dir.join("manifest.json"), &manifest)?;
@@ -445,6 +454,9 @@ impl CvcapWriter {
 
     fn manifest(&self, total_duration: u64, mkv: bool) -> CvcapManifest {
         CvcapManifest {
+            media_tracks: None,
+            time_base: None,
+            source_size: None,
             schema: CVCAP_SCHEMA.to_string(),
             id: self.config.id.clone(),
             shot_id: self.config.shot_id.clone(),

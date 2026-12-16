@@ -1,4 +1,5 @@
 export const CVCAP_SCHEMA = 'clickvideo.cvcap/1';
+export const CVCAP_SCHEMA_V2 = 'clickvideo.cvcap/2';
 export const EDIT_SCHEMA = 'clickvideo.edit/1';
 export const SHOTLIST_SCHEMA = 'clickvideo.shotlist/1';
 

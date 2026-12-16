@@ -222,6 +222,12 @@ pub struct ManifestTracks {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct CvcapManifest {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub media_tracks: Option<Vec<crate::MediaTrack>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub time_base: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_size: Option<crate::SourceSize>,
     pub schema: String,
     pub id: String,
     pub shot_id: Option<String>,
@@ -428,6 +434,8 @@ pub struct EditCaptions {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EditAudio {
+    #[serde(flatten)]
+    pub extra: serde_json::Map<String, serde_json::Value>,
     pub mic_volume: f64,
     pub system_volume: f64,
 }
@@ -435,6 +443,8 @@ pub struct EditAudio {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EditRecipe {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extensions: Option<serde_json::Value>,
     pub schema: String,
     pub aspect_ratio: String,
     pub frame: EditFrame,
@@ -484,6 +494,7 @@ impl Default for EditRecipe {
     fn default() -> Self {
         Self {
             schema: EDIT_SCHEMA.to_string(),
+            extensions: None,
             aspect_ratio: "16:9".to_string(),
             camera_physics: None,
             camera_pip: None,
@@ -519,6 +530,7 @@ impl Default for EditRecipe {
                 cues: Vec::new(),
             },
             audio: EditAudio {
+                extra: Default::default(),
                 mic_volume: 1.0,
                 system_volume: 0.75,
             },

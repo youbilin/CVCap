@@ -70,6 +70,11 @@ export async function validateCvcap(packageDir) {
   const mCheck = validateManifest(manifest);
   errors.push(...mCheck.errors);
   if (!mCheck.ok) return { ok: false, errors };
+  for (const track of manifest.schema === 'clickvideo.cvcap/2' ? manifest.mediaTracks : []) {
+    if (track.path && !statSync(resolveInsidePackage(dir, track.path), { throwIfNoEntry: false })?.isFile()) {
+      errors.push('Missing media track: ' + track.id);
+    }
+  }
 
   const mkv = manifest.video.encoding === 'mkv-ffv1';
   if (mkv) {

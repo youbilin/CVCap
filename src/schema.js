@@ -1,9 +1,10 @@
+import { validateTracks } from './tracks.js';
 import {
   ASPECT_RATIOS,
   CAPTION_STYLES,
   CAPTURE_MODES,
   CURSOR_SHAPES,
-  CVCAP_SCHEMA,
+  CVCAP_SCHEMA, CVCAP_SCHEMA_V2,
   DEFAULT_KEYFRAME_INTERVAL_MS,
   DEFAULT_TILE_SIZE,
   EDIT_SCHEMA,
@@ -77,6 +78,7 @@ export function normalizeEditRecipe(raw) {
   const rawAudio = isPlainObject(raw.audio) ? raw.audio : {};
 
   return {
+    ...(isPlainObject(raw.extensions) && { extensions: raw.extensions }),
     schema: EDIT_SCHEMA,
     aspectRatio,
     ...(typeof raw.themeId === 'string' && { themeId: raw.themeId }),
@@ -166,6 +168,7 @@ export function normalizeEditRecipe(raw) {
       cues: Array.isArray(rawCaptions.cues) ? rawCaptions.cues : [],
     },
     audio: {
+      ...rawAudio,
       micVolume: Number.isFinite(Number(rawAudio.micVolume)) ? Math.max(0, Math.min(2, Number(rawAudio.micVolume))) : base.audio.micVolume,
       systemVolume: Number.isFinite(Number(rawAudio.systemVolume)) ? Math.max(0, Math.min(2, Number(rawAudio.systemVolume))) : base.audio.systemVolume,
     },
@@ -185,8 +188,8 @@ export function validateManifest(manifest) {
   if (!isPlainObject(manifest)) {
     return { ok: false, errors: ['manifest must be a JSON object'] };
   }
-  if (manifest.schema !== CVCAP_SCHEMA) {
-    errors.push(`manifest.schema must equal "${CVCAP_SCHEMA}"`);
+  if (![CVCAP_SCHEMA, CVCAP_SCHEMA_V2].includes(manifest.schema)) {
+    errors.push('Unsupported manifest.schema');
   }
   if (typeof manifest.id !== 'string' || !manifest.id.trim()) {
     errors.push('manifest.id must be a non-empty string');
@@ -246,6 +249,9 @@ export function validateManifest(manifest) {
     errors.push('manifest.tracks.screenMkv or screenStream is required for mkv-ffv1');
   }
   const edit = manifest.tracks?.edit;
+  if (manifest.schema === CVCAP_SCHEMA_V2 && isPlainObject(manifest.video) && isPlainObject(manifest.tracks)) {
+    validateTracks(manifest, errors);
+  }
   if (edit != null && (typeof edit !== 'string' || !edit.trim())) {
     errors.push('manifest.tracks.edit must be a non-empty path');
   }
