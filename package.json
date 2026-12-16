@@ -18,5 +18,15 @@
   "dependencies": {
     "zstd-codec": "0.1.5"
   },
-  "private": true
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/youbilin/CVCap.git"
+  },
+  "scripts": {
+    "build": "node build-wasm.mjs",
+    "test": "node --test --test-concurrency=1",
+    "test:rust": "cargo test --locked --manifest-path rust/Cargo.toml",
+    "test:bench": "cargo run --locked --manifest-path rust/Cargo.toml --features codec-bench --example codec_bench -- --smoke && cargo run --locked --manifest-path rust/Cargo.toml --features seek-profile --example package_bench -- --smoke"
+  }
 }
