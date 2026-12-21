@@ -1,0 +1,77 @@
+{
+  "durationMs": 13000,
+  "edit": {
+    "cuts": [
+      {
+        "startMs": 2000,
+        "endMs": 4000,
+        "id": "c1",
+        "reason": "manual"
+      }
+    ],
+    "speedRamps": [
+      {
+        "startMs": 6000,
+        "endMs": 10000,
+        "rate": 2,
+        "id": "r1"
+      }
+    ],
+    "cameraPip": {
+      "enabled": true,
+      "corner": "bottom-left",
+      "sizeRatio": 0.18,
+      "backgroundRemoval": "none"
+    },
+    "extensions": {
+      "clickCaptureCameraGaps": [
+        {
+          "startMs": 7020,
+          "endMs": 7840
+        }
+      ]
+    },
+    "redactions": []
+  },
+  "events": [
+    {
+      "t": 2000,
+      "kind": "click",
+      "nx": 0.3,
+      "ny": 0.2
+    },
+    {
+      "t": 5000,
+      "kind": "click",
+      "nx": 0.3,
+      "ny": 0.2
+    },
+    {
+      "t": 6600,
+      "kind": "click",
+      "nx": 0.3,
+      "ny": 0.2
+    },
+    {
+      "t": 9500,
+      "kind": "click",
+      "nx": 0.3,
+      "ny": 0.2
+    }
+  ],
+  "expected": {
+    "durationMs": 9000,
+    "clicksMs": [
+      3000,
+      4300,
+      5750
+    ],
+    "cameraGapsMs": [
+      [
+        4510,
+        4920
+      ]
+    ],
+    "hasRedactions": false
+  }
+}
