@@ -2,6 +2,14 @@
 
 [SDK 入口](../README.md) · [原生轨道](CVCAP_2_EXPERIMENT.md) · [成片时间索引](DELIVERY_TIMING.md)
 
+## 第四轮 · 可查询的证据
+
+Node 与浏览器入口新增 [validateEvidence 和 queryEvidence](../src/evidence.js)。`clickvideo.evidence/1` 是可丢弃的索引。容器持有 `assetId, assetDigest, kind, durationMs, records`，摘要为原件 SHA-256 小写十六进制。每条观察独立记录短 ID、来源、左闭右开的毫秒区间、可选正向归一化区域、置信度（未知用 null）、可见性与分析器。分析器 `{id, version, inputDigest}` 的摘要由应用根据输入、上游依赖和参数生成。与期望绑定不符时丢弃索引。混合来源按各自分析器分开验证后再合并。此格式不改变旧观察记录或录屏包。
+
+`queryEvidence(index,{expected, startMs, endMs, source, observationId, offset, limit})` 只投影允许的证据字段。按时间稳定排序，每页最多六条，`nextOffset` 为空表示结束。默认只返回 `summary`，`local:true` 专供本机查看。宿主负责先核实文件、访问范围与授权，在批准范围内建立索引。短 ID 仅在同份索引内有效。画面变化不能证明点击或操作结果。普通 MP4 的点击只能通过另行授权、摘要匹配的交付索引查询。
+
+人工标记用 `corrects` 指向此前有效记录，可形成链，禁止扩大可见性。先处理替代关系再筛选区间，防止旧值泄漏。作品历史保留更正前快照，恢复时重新执行查询。见[两端测试及数据示例](../tests/evidence.test.mjs)。支持表达六种来源，检测、OCR 和语音转写由应用决定。
+
 **第三轮实现。** [有效样例](../fixtures/media-index.json) 与 [非法样例](../fixtures/media-index-invalid.json) 见 [入口测试](../tests/media-index.test.mjs)。Node 与浏览器均提供 `validateMediaIndex(index, expectedDigest)`、`displaySize`、`mapMediaPoint(stream, xy, inverse)`、`mediaTimeMs`、`locateMediaFrame(index, streamIndex, pts, timeMs, endPts)`。先验证再换算，角度按逆时针，点使用连续边界坐标。定位须提供连续显示时间序列和末端边界，返回的 offset 仅相对于该序列。查询超出已知覆盖时返回 null。仅为可选派生数据。
 
 **原始规划稿，2026-12-22，基线 `360ce9b`。** 下文新增的字段、文件和接口都是提案。第三轮中 CVCap 负责 R3B 的 MP4 流信息、时间定位与展示坐标。现有包和 SDK 入口继续兼容，没有发布新的磁盘格式。
