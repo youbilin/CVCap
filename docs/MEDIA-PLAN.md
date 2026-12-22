@@ -81,6 +81,8 @@ ClickMotion 自行管理场景、对象、动画曲线和工程历史。从空�
 | R5–R6 | 复用素材、代理与原画的映射，缺失来源与失效诊断 | 一份源在多个实例中可使用不同区间，用户选轨与镜头锁始终由应用保存。更新分析器只重建派生数据 |
 | 按需 | 对照 [Schema](../schemas/) 与 [运行时](../src/schema.js) 补齐缩放、焦点、抑制区间、扩展的往返样例 | 新增跨语言消费者时先共享测试向量，再增加 Rust 实现。出现旧读者无法安全跳过的新语义才评估主版本变更 |
 
+**R5 可测接口。** [media-proxy.js](../src/media-proxy.js) 为普通视频增加可选的 `clickvideo.media-proxy/1` 映射，Node 与浏览器共用。[测试向量](../tests/media-proxy.test.mjs)覆盖双声轨、重复取段和丢失或换片。恒速代理按容器原点建立整数帧率网格，记录原片及代理摘要、绝对流号、起帧与总帧数。调用 `validateMediaProxy(ref,index)` 检查来源与流，`diagnoseMediaProxy` 对比当前文件摘要，缺失用 null 表示。`proxySourceRange(ref,offset,count)` 返回左闭右开区间，毫秒值为 start 或 end 除以 timeScale。查变帧率原图时将 start 和 timeScale 一起传入 `locateMediaFrame(index,streamIndex,pts,start,endPts,timeScale)`。原片帧号不能由平均帧率推算。剪辑实例、画幅、混音、路径与授权仍由应用管理。该接口不修改 v1/v2 录制包。
+
 **交付与授权。** 原生包、普通文件的本地索引与交付索引分开。`clickvideo.timing/1` 只绑定已导出的电影。新电影不得沿用原摘要。不得从普通 MP4 的画面变化生成真实点击。录制事件也不能单独证明操作成功。派生索引不授予读原件、取帧、上传、换镜或导出的权限。对外摘要排除本机路径、完整轨迹、剪掉的内容和未授权文本。
 
 ## 5. 从哪开始实现

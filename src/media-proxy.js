@@ -1,0 +1,40 @@
+import {validateMediaIndex} from './media-index.js';
+
+// A constant-rate, 1x view of one source window. Frame 0 of the source
+// grid coincides with the inventory origin, even on a variable-rate stream.
+const digest=v=>typeof v==='string' && /^[a-f0-9]{64}$/.test(v);
+const natural=v=>Number.isSafeInteger(v)&&v>=0;
+export function validateMediaProxy(ref,index){
+  if(ref?.schema!=='clickvideo.media-proxy/1' || !digest(ref.assetDigest) || !digest(ref.proxyDigest) ||
+    !natural(ref.fps) || ref.fps<1 || ref.fps>1000 || !natural(ref.startFrame) ||
+    !natural(ref.frameCount) || ref.frameCount<1 || !natural((ref.startFrame+ref.frameCount)*1000) ||
+    !natural(ref.videoStream) || !(ref.audioStream==='mute' || natural(ref.audioStream) && ref.audioStream!==ref.videoStream))
+    throw new TypeError('Invalid media proxy');
+  if(index!==undefined){
+    validateMediaIndex(index,ref.assetDigest);
+    const has=(id,kind)=>index.streams.some(s=>s.streamIndex===id && s.kind===kind);
+    if(!has(ref.videoStream,'video') || ref.audioStream!=='mute' && !has(ref.audioStream,'audio'))
+      throw new TypeError('Invalid proxy stream');
+    if(index.durationMs!==null && (ref.startFrame+ref.frameCount)*1000>index.durationMs*ref.fps)
+      throw new RangeError('Invalid proxy duration');
+  }
+  return ref;
+}
+
+// The coordinates are exact milliseconds divided by timeScale. Out points
+// are exclusive. This is a sample time, never an inferred original frame ID.
+export function proxySourceRange(ref,offset,count=1){
+  validateMediaProxy(ref);
+  if(!natural(offset)||!natural(count)||!count||offset+count>ref.frameCount)
+    throw new RangeError('Outside media proxy');
+  const start=(ref.startFrame+offset)*1000;
+  return {start,end:start+count*1000,timeScale:ref.fps};
+}
+
+export function diagnoseMediaProxy(ref,{assetDigest,proxyDigest}){
+  validateMediaProxy(ref);
+  const issues=[];
+  if(assetDigest!==ref.assetDigest)issues.push(assetDigest==null?'SOURCE_MISSING':'SOURCE_CHANGED');
+  if(proxyDigest!==ref.proxyDigest)issues.push(proxyDigest==null?'PROXY_MISSING':'PROXY_CHANGED');
+  return issues;
+}

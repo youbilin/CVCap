@@ -74,17 +74,18 @@ export function mediaTimeMs(index,streamIndex,pts) {
 
 // A local list must include the next presentation timestamp or an explicit
 // end for the last sample. Never bridge missing coverage at the right edge.
-export function locateMediaFrame(index,streamIndex,pts,timeMs,endPts) {
+export function locateMediaFrame(index,streamIndex,pts,timeMs,endPts,timeScale=1) {
   const {s,us,d}=clock(index,streamIndex);
-  check(s.kind==='video' && Number.isSafeInteger(timeMs) && timeMs>=0,'video time');
+  check(s.kind==='video' && Number.isSafeInteger(timeMs) && timeMs>=0 && pos(timeScale),'video time');
   check(Array.isArray(pts)&&pts.length && int(endPts),'frame coverage');
+  const scale=BigInt(timeScale);
   const t=BigInt(timeMs)*1000n*d;
   const times=[...pts,endPts].map(us);
   check(times.every((v,i)=>i===0 || v>times[i-1]),'presentation order');
   const end=s.startPts!==null && s.durationPts!==null ? us(String(BigInt(s.startPts)+BigInt(s.durationPts))) : null;
-  if((index.durationMs!==null && timeMs>=index.durationMs) || (end!==null && t>=end) ||
-     (s.startPts!==null && t<us(s.startPts)) || t<times[0] || t>=times.at(-1)) return null;
-  const i=times.findIndex(v=>v>t)-1;
+  if((index.durationMs!==null && BigInt(timeMs)>=BigInt(index.durationMs)*scale) || (end!==null && t>=end*scale) ||
+     (s.startPts!==null && t<us(s.startPts)*scale) || t<times[0]*scale || t>=times.at(-1)*scale) return null;
+  const i=times.findIndex(v=>v*scale>t)-1;
   return {offset:i,pts:pts[i],startMs:Number(times[i])/Number(d)/1000,
     endMs:Number(end!==null && times[i+1]>end ? end : times[i+1])/Number(d)/1000};
 }
