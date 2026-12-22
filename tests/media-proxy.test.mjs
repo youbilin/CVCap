@@ -8,6 +8,17 @@ const index=JSON.parse(fs.readFileSync(new URL('../fixtures/media-index.json',im
 const ref={schema:'clickvideo.media-proxy/1',assetDigest:index.assetDigest,proxyDigest:'e'.repeat(64),
   fps:30,startFrame:10,frameCount:45,videoStream:0,audioStream:2};
 for(const sdk of [node,browser]){
+  test((sdk===node?'Node':'Browser')+' cut identity follows the chosen original stream across proxies',()=>{
+    const moved={...ref,startFrame:17,frameCount:38,proxyDigest:'b'.repeat(64),audioStream:1};
+    const first=sdk.proxySourceSlice(ref,'video',7,38);
+    assert.deepEqual(first,{assetDigest:index.assetDigest,kind:'video',streamIndex:0,start:17000,end:55000,timeScale:30});
+    assert.deepEqual(first,sdk.proxySourceSlice(moved,'video',0,38));
+    assert.notDeepEqual(sdk.proxySourceSlice(ref,'audio',7,38),sdk.proxySourceSlice(moved,'audio',0,38));
+    assert.notDeepEqual(first,sdk.proxySourceSlice({...moved,assetDigest:'a'.repeat(64)},'video',0,38));
+    assert.throws(()=>sdk.proxySourceSlice(moved,'video',1,38),/Outside/);
+    assert.throws(()=>sdk.proxySourceSlice({...ref,audioStream:'mute'},'audio',0),/No selected/);
+    assert.throws(()=>sdk.proxySourceSlice(ref,'other',0),/kind/);
+  });
   test((sdk===node?'Node':'Browser')+' reusable windows preserve the source clock and version',()=>{
     assert.equal(sdk.validateMediaProxy(ref,index),ref);
     assert.deepEqual(sdk.proxySourceRange(ref,0,15),{start:10000,end:25000,timeScale:30});

@@ -31,6 +31,16 @@ export function proxySourceRange(ref,offset,count=1){
   return {start,end:start+count*1000,timeScale:ref.fps};
 }
 
+// Identity of the original samples requested by a cut. Rebuilding a proxy
+// or moving its window does not change the dependency on the original.
+export function proxySourceSlice(ref,kind,offset,count=1){
+  const range=proxySourceRange(ref,offset,count);
+  if(kind!=='video' && kind!=='audio')throw new TypeError('Invalid media kind');
+  const streamIndex=kind==='video'?ref.videoStream:ref.audioStream;
+  if(streamIndex==='mute')throw new RangeError('No selected audio stream');
+  return {assetDigest:ref.assetDigest,kind,streamIndex,...range};
+}
+
 export function diagnoseMediaProxy(ref,{assetDigest,proxyDigest}){
   validateMediaProxy(ref);
   const issues=[];
