@@ -38,6 +38,7 @@ try {
 
 ## Protocol and integration
 
+- [Media references and indexing roadmap](docs/MEDIA-PLAN.md) outlines the proposed MP4 stream inventory, timestamp and display-coordinate tests. Existing v1/v2 packages remain unchanged.
 - [CVCap 2.0 experimental track format](docs/CVCAP_2_EXPERIMENT.md) covers opt-in v2 writing and reading both generations.
 
 - [Node entry](index.js) reads, writes and validates packages. [Browser entry](browser.js) reads buffers, files and HTTP sources. See the [worker tests](tests/worker.test.mjs) for browser and WASM examples.

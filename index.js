@@ -1,5 +1,6 @@
 export * from './src/constants.js';
 export * from './src/timing.js';
+export * from './src/media-index.js';
 export { listMediaTracks } from './src/tracks.js';
 export * from './src/schema.js';
 export * from './src/media-ref.js';

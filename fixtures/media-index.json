@@ -1,0 +1,79 @@
+{
+  "schema": "clickvideo.media-index/1",
+  "generator": "fixture/1",
+  "parameters": "streams-v1",
+  "assetId": "a1",
+  "assetDigest": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+  "originUs": "100000",
+  "durationMs": 2000,
+  "streams": [
+    {
+      "streamIndex": 2,
+      "kind": "audio",
+      "codec": "aac",
+      "default": false,
+      "timeBase": [
+        "1",
+        "44100"
+      ],
+      "startPts": "9702",
+      "durationPts": "82908",
+      "sampleRate": 44100,
+      "channels": 1,
+      "layout": "mono"
+    },
+    {
+      "streamIndex": 0,
+      "kind": "video",
+      "codec": "h264",
+      "default": true,
+      "timeBase": [
+        "1",
+        "15360"
+      ],
+      "startPts": "1536",
+      "durationPts": "29184",
+      "codedSize": [
+        320,
+        180
+      ],
+      "pixelAspect": [
+        "1",
+        "1"
+      ],
+      "rotationDeg": 90,
+      "displaySize": [
+        180,
+        320
+      ],
+      "frameRateMode": "unknown"
+    },
+    {
+      "streamIndex": 1,
+      "kind": "audio",
+      "codec": "aac",
+      "default": true,
+      "timeBase": [
+        "1",
+        "48000"
+      ],
+      "startPts": "4800",
+      "durationPts": "96000",
+      "sampleRate": 48000,
+      "channels": 2,
+      "layout": "stereo"
+    },
+    {
+      "streamIndex": 3,
+      "kind": "subtitle",
+      "codec": "mov_text",
+      "default": false,
+      "timeBase": [
+        "1",
+        "1000"
+      ],
+      "startPts": null,
+      "durationPts": null
+    }
+  ]
+}

@@ -1,0 +1,41 @@
+{
+  "schema": "clickvideo.media-index/1",
+  "generator": "fixture/1",
+  "parameters": "streams-v1",
+  "assetId": "a1",
+  "assetDigest": "bcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbcbc",
+  "originUs": "100000",
+  "durationMs": 2000,
+  "streams": [
+    {
+      "streamIndex": 1,
+      "kind": "audio",
+      "codec": "aac",
+      "default": true,
+      "timeBase": [
+        "1",
+        "48000"
+      ],
+      "startPts": "4800",
+      "durationPts": "96000",
+      "sampleRate": 48000,
+      "channels": 2,
+      "layout": "stereo"
+    },
+    {
+      "streamIndex": 1,
+      "kind": "audio",
+      "codec": "aac",
+      "default": true,
+      "timeBase": [
+        "1",
+        "48000"
+      ],
+      "startPts": "4800",
+      "durationPts": "96000",
+      "sampleRate": 48000,
+      "channels": 2,
+      "layout": "stereo"
+    }
+  ]
+}
