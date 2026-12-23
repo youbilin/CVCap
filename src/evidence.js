@@ -37,6 +37,11 @@ export function validateEvidence(index, expected = {}) {
     }
     check(r.confidence === null ||
       (Number.isFinite(r.confidence) && r.confidence >= 0 && r.confidence <= 1), 'confidence');
+    // A measured fraction of active samples, independent of confidence.
+    // An omitted measurement is distinct from a measured zero.
+    if (r.activityPct !== undefined)
+      check(['visual-change','audio-activity'].includes(r.source) &&
+        integer(r.activityPct) && r.activityPct <= 100, 'activityPct');
     check(['local-only','summary'].includes(r.privacyScope), 'privacyScope');
     if (r.corrects != null) {
       const old = seen.get(r.corrects);
@@ -68,6 +73,7 @@ export function queryEvidence(index, {expected, startMs = 0, endMs = index?.dura
   const items = hits.slice(offset,offset+limit).map(r => {
     const {observationId,source,sourceRangeMs,confidence,region,analyzer:{id,version,inputDigest}} = r;
     return {observationId,source,sourceRangeMs:[...sourceRangeMs],confidence,
+      ...(r.activityPct !== undefined && {activityPct:r.activityPct}),
       analyzer:{id,version,inputDigest}, ...(region && {region:{x:region.x,y:region.y,w:region.w,h:region.h}})};
   });
   return {items,total:hits.length,nextOffset:offset+limit<hits.length ? offset+limit : null};

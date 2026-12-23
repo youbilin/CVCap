@@ -10,6 +10,7 @@ export const VALID_MEDIA_KINDS = Object.freeze(['cvcap', 'mp4', 'image']);
 export const VALID_OBSERVATION_SOURCES = Object.freeze([
   'recorded-event',
   'visual-change',
+  'audio-activity',
   'transcript',
   'ocr',
   'model-inference',

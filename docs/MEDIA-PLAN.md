@@ -2,13 +2,19 @@
 
 [SDK 入口](../README.md) · [原生轨道](CVCAP_2_EXPERIMENT.md) · [成片时间索引](DELIVERY_TIMING.md)
 
+## 第十四轮 · MP4 选段
+
+`clickvideo.evidence/1` 增加来源 `audio-activity`。仅它和 `visual-change` 可以携带可选的 `activityPct`，表示区间内符合分析条件的采样占比，整数 0–100。0 表示测过但没有活动，缺省表示没有这项测量。置信度仍单列。声音活动不等于语音，画面变化也无法证明发生了特定事件。原有记录和录屏包保持原样。旧版读取器遇到新来源时可丢弃派生索引。
+
+应用先验证原片和代理摘要、流号和窗口，按 `proxySourceRange` 得到原片时钟，再建立只在本机使用的证据。分析器指纹应包含采样与阈值参数、代理版本和选轨。应用按授权使用 `queryEvidence`，不必向模型发送波形、画面和完整索引。人工取舍和镜头顺序属于作品工程。
+
 ## 第四轮 · 可查询的证据
 
 Node 与浏览器入口新增 [validateEvidence 和 queryEvidence](../src/evidence.js)。`clickvideo.evidence/1` 是可丢弃的索引。容器持有 `assetId, assetDigest, kind, durationMs, records`，摘要为原件 SHA-256 小写十六进制。每条观察独立记录短 ID、来源、左闭右开的毫秒区间、可选正向归一化区域、置信度（未知用 null）、可见性与分析器。分析器 `{id, version, inputDigest}` 的摘要由应用根据输入、上游依赖和参数生成。与期望绑定不符时丢弃索引。混合来源按各自分析器分开验证后再合并。此格式不改变旧观察记录或录屏包。
 
 `queryEvidence(index,{expected, startMs, endMs, source, observationId, offset, limit})` 只投影允许的证据字段。按时间稳定排序，每页最多六条，`nextOffset` 为空表示结束。默认只返回 `summary`，`local:true` 专供本机查看。宿主负责先核实文件、访问范围与授权，在批准范围内建立索引。短 ID 仅在同份索引内有效。画面变化不能证明点击或操作结果。普通 MP4 的点击只能通过另行授权、摘要匹配的交付索引查询。
 
-人工标记用 `corrects` 指向此前有效记录，可形成链，禁止扩大可见性。先处理替代关系再筛选区间，防止旧值泄漏。作品历史保留更正前快照，恢复时重新执行查询。见[两端测试及数据示例](../tests/evidence.test.mjs)。支持表达六种来源，检测、OCR 和语音转写由应用决定。
+人工标记用 `corrects` 指向此前有效记录，可形成链，禁止扩大可见性。先处理替代关系再筛选区间，防止旧值泄漏。作品历史保留更正前快照，恢复时重新执行查询。见[两端测试及数据示例](../tests/evidence.test.mjs)。支持表达七种来源，检测、OCR 和语音转写由应用决定。
 
 **第三轮实现。** [有效样例](../fixtures/media-index.json) 与 [非法样例](../fixtures/media-index-invalid.json) 见 [入口测试](../tests/media-index.test.mjs)。Node 与浏览器均提供 `validateMediaIndex(index, expectedDigest)`、`displaySize`、`mapMediaPoint(stream, xy, inverse)`、`mediaTimeMs`、`locateMediaFrame(index, streamIndex, pts, timeMs, endPts)`。先验证再换算，角度按逆时针，点使用连续边界坐标。定位须提供连续显示时间序列和末端边界，返回的 offset 仅相对于该序列。查询超出已知覆盖时返回 null。仅为可选派生数据。
 

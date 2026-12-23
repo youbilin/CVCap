@@ -12,6 +12,23 @@ const fixture = {schema:node.EVIDENCE_SCHEMA,assetId:'sample',assetDigest:'a'.re
 
 for (const sdk of [node,browser]) {
   const name = sdk === node ? 'Node' : 'Browser';
+  test(name+' activity is a bounded observation, never confidence or a raw sample',()=>{
+    const audio={...record(1),source:'audio-activity',activityPct:0,samples:[12,42]};
+    const video={...record(2),activityPct:100};
+    const index={...fixture,records:[audio,video,{...audio,observationId:'local',privacyScope:'local-only'}]};
+    const page=sdk.queryEvidence(index,{source:'audio-activity',expected:{analyzer}});
+    assert.equal(page.total,1);
+    assert.equal(page.items[0].confidence,null);
+    assert.equal(page.items[0].activityPct,0);
+    assert.ok(!('samples' in page.items[0]));
+    assert.deepEqual(sdk.queryEvidence(index).items.map(r=>r.activityPct),[0,100]);
+    assert.ok(!('activityPct' in sdk.queryEvidence(fixture).items[0]));
+    for(const patch of [{activityPct:101},{activityPct:-1},{activityPct:.5},{activityPct:null},
+      {source:'user-marker'},{source:'transcript'}])
+      assert.throws(()=>sdk.validateEvidence({...index,records:[{...audio,...patch}]}),/activityPct/);
+    const corrected={...record(3),source:'user-marker',corrects:audio.observationId,privacyScope:'local-only'};
+    assert.equal(sdk.queryEvidence({...index,records:[audio,corrected]},{source:'audio-activity'}).total,0);
+  });
   test(name+' evidence has bounded pages, real ranges and explicit provenance',()=>{
     const page = sdk.queryEvidence(fixture,{expected:{analyzer,assetDigest:fixture.assetDigest}});
     assert.equal(page.items.length,6);
