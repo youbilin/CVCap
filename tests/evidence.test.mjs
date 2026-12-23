@@ -12,6 +12,26 @@ const fixture = {schema:node.EVIDENCE_SCHEMA,assetId:'sample',assetDigest:'a'.re
 
 for (const sdk of [node,browser]) {
   const name = sdk === node ? 'Node' : 'Browser';
+  test(name+' timed lines require opt-in and flag partial frames across proxy boundaries',()=>{
+    const line={...record(0),source:'transcript',cueText:'海风吹过了。'};
+    const local={...line,observationId:'private',privacyScope:'local-only',cueText:'local only'};
+    const index={...fixture,records:[line,local]};
+    const options={source:'transcript',includeCueText:true};
+    assert.deepEqual(sdk.queryEvidence(index,options).items.map(i=>i.cueText),[line.cueText]);
+    assert.equal(sdk.queryEvidence(index,{...options,local:true}).items.length,2);
+    for(const args of [{},{source:'transcript'},{includeCueText:true},{...options,includeCueText:1}])
+      assert.ok(!('cueText' in sdk.queryEvidence(index,args).items[0]));
+    for(const change of [{source:'ocr'},{cueText:' '},{cueText:'\n'},{cueText:'x'.repeat(241)},{cueText:{}}])
+      assert.throws(()=>sdk.validateEvidence({...index,records:[{...line,...change}]}),/cueText/);
+    const proxy={schema:'clickvideo.media-proxy/1',assetDigest:index.assetDigest,proxyDigest:'b'.repeat(64),
+      fps:30,videoStream:0,audioStream:1,startFrame:30,frameCount:30};
+    const map=span=>sdk.proxyCueRange(proxy,span);
+    assert.deepEqual(map([999,1034]),{from:0,count:2,cutIn:true,cutOut:false});
+    assert.deepEqual(map([1900,2001]),{from:27,count:3,cutIn:false,cutOut:true});
+    assert.deepEqual(map([1000,2000]),{from:0,count:30,cutIn:false,cutOut:false});
+    for(const span of [[0,1000],[2000,3000]])assert.equal(map(span),null);
+    for(const span of [[1,1],[0,1.2],[-1,1],[2,1],null])assert.throws(()=>map(span));
+  });
   test(name+' activity is a bounded observation, never confidence or a raw sample',()=>{
     const audio={...record(1),source:'audio-activity',activityPct:0,samples:[12,42]};
     const video={...record(2),activityPct:100};

@@ -31,6 +31,19 @@ export function proxySourceRange(ref,offset,count=1){
   return {start,end:start+count*1000,timeScale:ref.fps};
 }
 
+// Outward rounding covers all intersecting frames. Keep evidence that a
+// window edge cuts the cue, even if the clipped part is less than a frame.
+export function proxyCueRange(ref,sourceRangeMs){
+  validateMediaProxy(ref);
+  if(!Array.isArray(sourceRangeMs)||sourceRangeMs.length!==2||
+      !sourceRangeMs.every(n=>natural(n)&&natural(n*ref.fps))||sourceRangeMs[0]>=sourceRangeMs[1])
+    throw new RangeError('Invalid cue interval');
+  const [a,b]=sourceRangeMs.map(n=>n*ref.fps-ref.startFrame*1000);
+  if(b<=0||a>=ref.frameCount*1000)return null;
+  const from=Math.max(0,Math.floor(a/1000)),end=Math.min(ref.frameCount,Math.ceil(b/1000));
+  return {from,count:end-from,cutIn:a<0,cutOut:b>ref.frameCount*1000};
+}
+
 // Identity of the original samples requested by a cut. Rebuilding a proxy
 // or moving its window does not change the dependency on the original.
 export function proxySourceSlice(ref,kind,offset,count=1){

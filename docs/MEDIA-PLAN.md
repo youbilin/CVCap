@@ -2,6 +2,12 @@
 
 [SDK 入口](../README.md) · [原生轨道](CVCAP_2_EXPERIMENT.md) · [成片时间索引](DELIVERY_TIMING.md)
 
+## 第十五轮 · 字幕时间与授权
+
+来源为 `transcript` 的记录可选带 `cueText`，限单行非空短句，最多 240 个 UTF-16 代码单元。默认查询省略正文。仅在调用方指定 `source: "transcript"` 且 `includeCueText: true` 时返回可见记录的正文，每页至多六句。宿主应将未授权行置于 `local-only`，禁止将工具参数直接转作本地权限。字幕按普通数据处理。指纹应覆盖原始字幕、素材与解析规则。旧的来源、摘要和原片保持有效。
+
+`proxyCueRange(ref, [startMs, endMs])` 将原片半开时间区间向外取整到相交的代理帧，返回窗口内的 `from,count,cutIn,cutOut`。完全不相交返回 `null`，跨窗口的字幕仍保留缺头或缺尾标志。字幕行不保证对应自然语句，是否合并、留白和试听由应用决定。
+
 ## 第十四轮 · MP4 选段
 
 `clickvideo.evidence/1` 增加来源 `audio-activity`。仅它和 `visual-change` 可以携带可选的 `activityPct`，表示区间内符合分析条件的采样占比，整数 0–100。0 表示测过但没有活动，缺省表示没有这项测量。置信度仍单列。声音活动不等于语音，画面变化也无法证明发生了特定事件。原有记录和录屏包保持原样。旧版读取器遇到新来源时可丢弃派生索引。

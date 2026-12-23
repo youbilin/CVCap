@@ -42,6 +42,10 @@ export function validateEvidence(index, expected = {}) {
     if (r.activityPct !== undefined)
       check(['visual-change','audio-activity'].includes(r.source) &&
         integer(r.activityPct) && r.activityPct <= 100, 'activityPct');
+    if (r.cueText !== undefined)
+      check(r.source === 'transcript' && typeof r.cueText === 'string' &&
+        r.cueText.trim().length > 0 && r.cueText.length <= 240 &&
+        !/[\u0000-\u001f\u007f]/u.test(r.cueText), 'cueText');
     check(['local-only','summary'].includes(r.privacyScope), 'privacyScope');
     if (r.corrects != null) {
       const old = seen.get(r.corrects);
@@ -58,7 +62,7 @@ export function validateEvidence(index, expected = {}) {
 // even when the correction is outside the window or private. Keep history in
 // the local input, never include unrecognized properties in a query result.
 export function queryEvidence(index, {expected, startMs = 0, endMs = index?.durationMs,
-  source, observationId, offset = 0, limit = 6, local = false} = {}) {
+  source, observationId, offset = 0, limit = 6, local = false, includeCueText = false} = {}) {
   const {records,durationMs} = validateEvidence(index,expected);
   check(integer(startMs) && integer(endMs) && startMs < endMs && endMs <= durationMs, 'window');
   check(integer(offset) && integer(limit) && limit >= 1 && limit <= 6, 'page');
@@ -70,10 +74,12 @@ export function queryEvidence(index, {expected, startMs = 0, endMs = index?.dura
     (!observationId || r.observationId === observationId) &&
     r.sourceRangeMs[0] < endMs && r.sourceRangeMs[1] > startMs)
     .sort((a,b) => a.sourceRangeMs[0] - b.sourceRangeMs[0]);
+  const showText = includeCueText === true && source === 'transcript';
   const items = hits.slice(offset,offset+limit).map(r => {
     const {observationId,source,sourceRangeMs,confidence,region,analyzer:{id,version,inputDigest}} = r;
     return {observationId,source,sourceRangeMs:[...sourceRangeMs],confidence,
       ...(r.activityPct !== undefined && {activityPct:r.activityPct}),
+      ...(showText && r.cueText !== undefined && {cueText:r.cueText}),
       analyzer:{id,version,inputDigest}, ...(region && {region:{x:region.x,y:region.y,w:region.w,h:region.h}})};
   });
   return {items,total:hits.length,nextOffset:offset+limit<hits.length ? offset+limit : null};
