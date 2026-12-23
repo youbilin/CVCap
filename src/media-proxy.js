@@ -44,6 +44,24 @@ export function proxyCueRange(ref,sourceRangeMs){
   return {from,count:end-from,cutIn:a<0,cutOut:b>ref.frameCount*1000};
 }
 
+// Intersect in source ticks, translate once into the output timeline.
+// start/end are milliseconds divided by timeScale, like proxySourceRange.
+// from/count cover the intersecting output frames, including partial ones.
+export function projectProxyCue(ref,sourceRangeMs,{from,count,at}){
+  if(!natural(count)||!natural(at)||!natural((at+count)*1000))
+    throw new RangeError('Invalid timeline interval');
+  const range=proxySourceRange(ref,from,count);
+  const hit=proxyCueRange(ref,sourceRangeMs);
+  if(!hit)return null;
+  const left=Math.max(hit.from,from),right=Math.min(hit.from+hit.count,from+count);
+  if(right<=left)return null;
+  const [a,b]=sourceRangeMs.map(ms=>ms*ref.fps);
+  const start=at*1000+(Math.max(a,range.start)-range.start);
+  const end=at*1000+(Math.min(b,range.end)-range.start);
+  return {start,end,timeScale:ref.fps,from:at+(left-from),count:right-left,
+    cutIn:a<range.start,cutOut:b>range.end};
+}
+
 // Identity of the original samples requested by a cut. Rebuilding a proxy
 // or moving its window does not change the dependency on the original.
 export function proxySourceSlice(ref,kind,offset,count=1){

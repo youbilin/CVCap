@@ -6,6 +6,8 @@
 
 来源为 `transcript` 的记录可选带 `cueText`，限单行非空短句，最多 240 个 UTF-16 代码单元。默认查询省略正文。仅在调用方指定 `source: "transcript"` 且 `includeCueText: true` 时返回可见记录的正文，每页至多六句。宿主应将未授权行置于 `local-only`，禁止将工具参数直接转作本地权限。字幕按普通数据处理。指纹应覆盖原始字幕、素材与解析规则。旧的来源、摘要和原片保持有效。
 
+`projectProxyCue(ref, [startMs, endMs], {from, count, at})` 映射一次引用。输入为窗口内入点、帧数、成片起帧。相交时返回成片半开区间 `[start, end)`，除以 `timeScale` 得毫秒，`from,count` 覆盖相交的成片帧，`cutIn,cutOut` 标记本次引用截断。无交集返回 `null`。保持原精度到交付时再取整，顺序、合并和人工修改交由应用管理。
+
 `proxyCueRange(ref, [startMs, endMs])` 将原片半开时间区间向外取整到相交的代理帧，返回窗口内的 `from,count,cutIn,cutOut`。完全不相交返回 `null`，跨窗口的字幕仍保留缺头或缺尾标志。字幕行不保证对应自然语句，是否合并、留白和试听由应用决定。
 
 ## 第十四轮 · MP4 选段

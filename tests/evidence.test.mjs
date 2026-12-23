@@ -12,6 +12,20 @@ const fixture = {schema:node.EVIDENCE_SCHEMA,assetId:'sample',assetDigest:'a'.re
 
 for (const sdk of [node,browser]) {
   const name = sdk === node ? 'Node' : 'Browser';
+  test(name+' project cues separately on each use, preserving exact cut edges',()=>{
+    const ref={schema:'clickvideo.media-proxy/1',assetDigest:fixture.assetDigest,proxyDigest:'b'.repeat(64),
+      fps:30,videoStream:0,audioStream:1,startFrame:30,frameCount:30};
+    const cut=(span,at=2,from=1,count=3)=>sdk.projectProxyCue(ref,span,{at,from,count});
+    assert.deepEqual(cut([1033,1134]),{start:2000,end:5000,timeScale:30,from:2,count:3,cutIn:true,cutOut:true});
+    assert.deepEqual(cut([1034,1101],40),{start:40020,end:42030,timeScale:30,from:40,count:3,cutIn:false,cutOut:false});
+    assert.equal(cut([1033,1034]).end,cut([1033,1034],3).end-1000);
+    const span=[1000,1500];
+    assert.equal(cut(span).end,cut(span,5,4,2).start);
+    assert.equal(cut([0,1000]),null);
+    assert.equal(cut([1100,1200],0,1,2),null);
+    for(const args of [[1,29,2],[-1],[1,1,0],[Number.MAX_SAFE_INTEGER],[1.5]])
+      assert.throws(()=>cut(span,...args));
+  });
   test(name+' timed lines require opt-in and flag partial frames across proxy boundaries',()=>{
     const line={...record(0),source:'transcript',cueText:'海风吹过了。'};
     const local={...line,observationId:'private',privacyScope:'local-only',cueText:'local only'};
