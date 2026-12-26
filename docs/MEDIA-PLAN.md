@@ -2,6 +2,12 @@
 
 [SDK 入口](../README.md) · [原生轨道](CVCAP_2_EXPERIMENT.md) · [成片时间索引](DELIVERY_TIMING.md)
 
+## 剪辑中的录屏与声音
+
+`projectDeliveryTiming(sidecar, ref, {from,count,at})` 将已合成录屏的点击与摄像头空档映射到每次使用的位置。只接受摘要匹配的 timing/1，排除右端点，返回的 clicks 和 gaps 除以 timeScale 才是成片毫秒。hasRedactions 只表示原片曾有遮挡，不能据此还原内容。索引不证明点击在裁切后仍然可见，也不能直接用作新成片的交付索引。
+
+`projectAudioActivity(data, ref, cut)` 接收可选的 `clickvideo.audio-activity/1`，包含 assetDigest、绝对流号 streamIndex、负值 thresholdDb 以及有序不交叠的原片区间 rangesMs。输出成片的帧区间，使用半开边界。空数组代表分析过但未检出声音。宿主决定何时分析及是否采用，不推断说话人。两个接口均为纯数据操作，旧录屏包不变。
+
 ## 长原片分窗
 
 Node 和浏览器均导出 `planProxyWindows(ranges,{frames,windowFrames,handles})`。输入是原片网格上按剪辑顺序排列的半开区间，允许重复、交叠和倒序选段。每个区间内部仍正向播放。默认每窗 900 帧，余量为 0。最多 256 段分片。输出 `windows` 是每个命中窗口实际需要的原片起帧和长度，`cuts` 按成片顺序给出窗口索引、窗内偏移、长度、选段编号和成片起帧。首帧从 0 开始。余量只用于代理，不能混入成片。调用方负责素材身份、选轨、缓存与成片时长预算。

@@ -1,3 +1,4 @@
+import {readDeliveryTiming} from './timing.js';
 import {validateMediaIndex} from './media-index.js';
 
 // A constant-rate, 1x view of one source window. Frame 0 of the source
@@ -113,4 +114,53 @@ export function planProxyWindows(ranges,{frames,windowFrames=900,handles=0}={}){
   return {frames:total,
     windows:Array.from(cells.values(),c=>({startFrame:c.start,frameCount:c.end-c.start})),
     cuts:pieces.map(({cell,pos,range,count,at})=>({window:cell.id,from:pos-cell.start,count,range,at}))};
+}
+
+// Map timing observations for one occurrence of an approved recording.
+// Ticks are exact output milliseconds times fps. Events on the right
+// edge belong only to the following cut, even across proxy boundaries.
+export function projectDeliveryTiming(data,ref,{from,count,at}){
+  const range=proxySourceRange(ref,from,count);
+  if(!natural(at)||!natural((at+count)*1000))throw new RangeError('Invalid timeline position');
+  const index=readDeliveryTiming(data,ref.assetDigest);
+  const {start,end,timeScale}=range;
+  if(!natural(index.durationMs*timeScale)||end>index.durationMs*timeScale+999)
+    throw new RangeError('Timing does not cover source cut');
+  const offset=at*1000-start;
+  const clicks=[],gaps=[];
+  for(const ms of index.clicksMs){
+    const tick=ms*timeScale;
+    if(tick>=end)break;
+    if(tick>=start)clicks.push(tick+offset);
+  }
+  for(const [a,b] of index.cameraGapsMs){
+    const left=Math.max(start,a*timeScale),right=Math.min(end,b*timeScale);
+    if(left<right)gaps.push([left+offset,right+offset]);
+    if(left>=end)break;
+  }
+  return {timeScale,clicks,gaps,hasRedactions:index.hasRedactions};
+}
+
+// Retain the recording's absolute audio stream identity. These intervals
+// indicate signal above threshold, never inferred speaker identity.
+export function projectAudioActivity(data,ref,cut){
+  validateMediaProxy(ref);
+  if(data?.schema!=='clickvideo.audio-activity/1'||ref.assetDigest!==data.assetDigest||
+    !natural(ref.audioStream)||ref.audioStream!==data.streamIndex||
+    !Number.isFinite(data.thresholdDb)||data.thresholdDb>=0||data.thresholdDb< -120||
+    !Array.isArray(data.rangesMs)||data.rangesMs.length>4096)
+    throw new TypeError('Invalid audio activity source');
+  proxySourceRange(ref,cut.from,cut.count);
+  const result=[];
+  let last=0;
+  for(const span of data.rangesMs){
+    const hit=projectProxyCue(ref,span,cut);
+    if(span[0]<last)throw new RangeError('Unordered audio activity');
+    last=span[1];
+    if(!hit)continue;
+    const end=hit.from+hit.count,prior=result.at(-1);
+    if(prior&&hit.from<=prior[1])prior[1]=Math.max(prior[1],end);
+    else result.push([hit.from,end]);
+  }
+  return result;
 }
