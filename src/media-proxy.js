@@ -79,3 +79,38 @@ export function diagnoseMediaProxy(ref,{assetDigest,proxyDigest}){
   if(proxyDigest!==ref.proxyDigest)issues.push(proxyDigest==null?'PROXY_MISSING':'PROXY_CHANGED');
   return issues;
 }
+
+// Plan only the parts of a source needed by an ordered edit. Ranges are
+// half-open on the same frame grid as proxySourceRange. One window per
+// touched grid cell keeps repeated and out-of-order selections reusable.
+export function planProxyWindows(ranges,{frames,windowFrames=900,handles=0}={}){
+  if(!natural(frames)||!frames||!natural(frames*1000)||!natural(windowFrames)||!windowFrames||
+    !natural(handles)||handles>windowFrames||!Array.isArray(ranges)||!ranges.length||ranges.length>256)
+    throw new RangeError('Invalid window plan');
+  const cells=new Map(),pieces=[];
+  let total=0;
+  for(const [range,pair] of ranges.entries()){
+    if(!Array.isArray(pair)||pair.length!==2||!pair.every(natural)||pair[0]>=pair[1]||pair[1]>frames)
+      throw new RangeError('Invalid source range');
+    let pos=pair[0];
+    while(pos<pair[1]){
+      if(pieces.length>=256)throw new RangeError('Too many window pieces');
+      const base=pos-pos%windowFrames,end=Math.min(frames,base+windowFrames);
+      const until=Math.min(end,pair[1]);
+      let cell=cells.get(base);
+      if(!cell){
+        cell={start:end,end:base,id:cells.size};
+        cells.set(base,cell);
+      }
+      cell.start=Math.min(cell.start,Math.max(base,pos-handles));
+      cell.end=Math.max(cell.end,Math.min(end,until+handles));
+      pieces.push({cell,pos,range,count:until-pos,at:total});
+      total+=until-pos;
+      pos=until;
+    }
+  }
+  if(!natural(total*1000))throw new RangeError('Invalid composition length');
+  return {frames:total,
+    windows:Array.from(cells.values(),c=>({startFrame:c.start,frameCount:c.end-c.start})),
+    cuts:pieces.map(({cell,pos,range,count,at})=>({window:cell.id,from:pos-cell.start,count,range,at}))};
+}

@@ -2,6 +2,10 @@
 
 [SDK 入口](../README.md) · [原生轨道](CVCAP_2_EXPERIMENT.md) · [成片时间索引](DELIVERY_TIMING.md)
 
+## 长原片分窗
+
+Node 和浏览器均导出 `planProxyWindows(ranges,{frames,windowFrames,handles})`。输入是原片网格上按剪辑顺序排列的半开区间，允许重复、交叠和倒序选段。每个区间内部仍正向播放。默认每窗 900 帧，余量为 0。最多 256 段分片。输出 `windows` 是每个命中窗口实际需要的原片起帧和长度，`cuts` 按成片顺序给出窗口索引、窗内偏移、长度、选段编号和成片起帧。首帧从 0 开始。余量只用于代理，不能混入成片。调用方负责素材身份、选轨、缓存与成片时长预算。
+
 ## R16 后的优先级
 
 当前可用的基础是 v1/v2 录屏包、普通文件的媒体索引、代理窗口、按范围读取的证据，以及原片到成片的逐次映射。下一阶段配合 [ClickMotion 的创作计划](https://github.com/youbilin/ClickMotion/blob/docs/architecture-roadmap/docs/CREATION-PLAN.md)，先验证手工校时能否跨剪口保留。以下均为试验计划。
